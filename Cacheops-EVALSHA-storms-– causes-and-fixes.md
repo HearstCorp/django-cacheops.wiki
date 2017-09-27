@@ -1,5 +1,3 @@
-I'd like to walk through what cacheops is doing for (and to) us, with an eye towards figuring out what we can change.
-
 ## What cacheops does
 
 1. cacheops watches Django make database queries, and caches the resultsets
