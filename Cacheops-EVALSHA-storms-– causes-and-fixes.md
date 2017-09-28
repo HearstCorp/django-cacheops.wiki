@@ -14,7 +14,7 @@ Both these operations – updating the invalidation metadata, and looping over i
 
 ## Why this is hurting us
 
-Rover's flexible filtering lets clients create any query they can imagine. But cacheops' idea of what queries "might" match a changed record is pretty crude – it doesn't count any filters on joined tables, and any filters on TextFields, and any filters with an "IN" list longer than 8, and any case-insensitive filters, and others.
+Rover's flexible filtering lets clients create any query they can imagine. But cacheops' idea of what queries "might" match a changed record is pretty crude – it doesn't count any filters on joined tables, and any filters on `TextField`s, and any filters with an `IN` list longer than 8, and any case-insensitive filters, and others.
 
 So when it goes looking for queries to invalidate, it finds lots that "match" the saved record. And those queries have lots of cached resultsets – thousands! – so the resulting Redis calls can take multiple seconds to enumerate and delete them all.
 
