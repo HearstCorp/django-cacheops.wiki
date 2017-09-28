@@ -6,9 +6,9 @@
 
 ## How cacheops does that
 
-cacheops operates on the Django ORM's QuerySet objects. When a QuerySet is executed, cacheops analyzes its `where` structure to build and cache a simplified list of the fields that were filtered on. Then after it caches the resultset itself, it adds the resultset's cache key to a list of queries that used those filter fields with the same values.
+cacheops operates on the Django ORM's QuerySet objects. When a QuerySet is executed, cacheops [analyzes its `where` structure](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/tree.py#L51) to build and cache a simplified list of the fields that were filtered on. Then after it caches the resultset itself, it adds the resultset's cache key to a list of queries that used those filter fields with the same values.
 
-When a record is saved, cacheops looks through these lists to find the queries that it thinks the record might have matched, and deletes all the resultsets that have been cached for all of those queries.
+When a record is saved, cacheops looks through these lists to find the queries that it thinks the record might have matched, and deletes all the resultsets that have been cached for all of those queries. (There's an article by cacheops' author [here](http://hackflow.com/blog/2014/03/09/on-orm-cache-invalidation/) that explains the concepts behind this process.)
 
 Both these operations – updating the invalidation metadata, and looping over it to delete cached resultsets – are done by calling Lua scripts that Redis runs internally, like SQL stored procedures.
 
