@@ -6,9 +6,9 @@
 
 ## How cacheops does that
 
-cacheops operates on the Django ORM's QuerySet objects. When a QuerySet is executed, cacheops [analyzes its `where` structure](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/tree.py#L51) to build and cache a simplified list of the fields that were filtered on. Then after it caches the resultset itself, it adds the resultset's cache key to a list of queries that used those filter fields with the same values.
+cacheops operates on the Django ORM's QuerySet objects. When a QuerySet is executed, cacheops [analyzes its `where` structure](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/tree.py#L51) to build and cache a simplified list of the fields that were filtered on. Then after it caches the resultset itself, it [adds the resultset's cache key](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/lua/cache_thing.lua) to a list of queries that used those filter fields with the same values.
 
-When a record is saved, cacheops looks through these lists to find the queries that it thinks the record might have matched, and deletes all the resultsets that have been cached for all of those queries. (There's an article by cacheops' author [here](http://hackflow.com/blog/2014/03/09/on-orm-cache-invalidation/) that explains the concepts behind this process.)
+When a record is saved, cacheops looks through these lists to find the queries that it thinks the record might have matched, and [deletes all the resultsets](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/lua/invalidate.lua) that have been cached for all of those queries. (There's an article by cacheops' author [here](http://hackflow.com/blog/2014/03/09/on-orm-cache-invalidation/) that explains the concepts behind this process.)
 
 Both these operations – updating the invalidation metadata, and looping over it to delete cached resultsets – are done by calling Lua scripts that Redis runs internally, like SQL stored procedures.
 
@@ -28,15 +28,15 @@ Done, and it seems to be helping. But we'll catch up if we don't change how we u
 
 #### Upgrade our Redis cluster to v3 and shard our cache
 
-This would let us scale out easily ahead of growing traffic. cacheops invalidation doesn't currently work in a sharded cluster – see https://github.com/Suor/django-cacheops/issues/35 – but maybe we can shard by table as Dennis has suggested.
+This would let us scale out easily ahead of growing traffic. cacheops invalidation doesn't currently work in a sharded cluster – see [this GitHub issue that has been open for years](https://github.com/Suor/django-cacheops/issues/35) – but maybe we can shard by table as Dennis has suggested.
 
 #### Rebase our cacheops fork
 
-It's a year old, and there may be relevant fixes in upstream. Ideally, we'll find that our customizations are all available there now and we can just use it instead.
+It's a year old, and there may be relevant [fixes in upstream](https://github.com/Suor/django-cacheops/blob/4.0/CHANGELOG). Ideally, we'll find that our customizations are all available there now and we can just use it instead.
 
 #### Fix some cacheops bugs
 
-There are some issues with cacheops' query analysis that affect us – for example, it skips TextFields on the assumption that they are large and shouldn't be compared, which isn't true on Postgres; and it skips case-insensitive matches which we (ugh) use by default. Fixing those would make the invalidation faster since it'd delete fewer cached resultsets, and it'd leave the valid resultsets in the cache, reducing cache misses.
+There are some issues with cacheops' query analysis that affect us – for example, it [skips `TextField`s](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/utils.py#L19) on the assumption that they are large and shouldn't be compared, which isn't true on Postgres; and it [skips case-insensitive matches](https://github.com/HearstCorp/django-cacheops/blob/master/cacheops/tree.py#L72) which we (ugh) use by default. Fixing those would make the invalidation faster since it'd delete fewer cached resultsets, and it'd leave the valid resultsets in the cache, reducing cache misses.
 
 #### Rewrite the Lua scripts
 
