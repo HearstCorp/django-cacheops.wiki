@@ -46,7 +46,7 @@ Dennis has found some optimizations in the Lua scripts.
 
 #### Move the Lua invalidation script to Python
 
-The Lua script is taking too long to list and delete the invalid resultset caches – and while it's doing that Redis can't handle other requests. We could do that in Python, which would be even slower, but Redis would be able to handle other work in between commands.
+The Lua script is taking too long to list and delete the invalid resultset caches – and while it's doing that Redis can't handle other requests. We could do that in Python, which would be even slower, but Redis would be able to handle other work in between commands. [Here](https://redisgreen.net/blog/deleting-large-sets/) an interesting note on deleting large sets in Redis.
 
 #### Run the Python invalidation tasks on RQ workers
 
