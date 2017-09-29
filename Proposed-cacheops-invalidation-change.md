@@ -16,7 +16,7 @@ An ordinary Rover request for a list of collections might look like `/v2/collect
 ```
 "GET" "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
-It's not, so cacheops will call a procedure it has stored in Redis to cache it. The procedure is called `cache_thing` but it's called by the SHA Redis stored it under:
+It's not there, so cacheops will call a procedure it has stored in Redis to cache it. The procedure is called `cache_thing` but it's called by the SHA Redis stored it under:
 ```
 "EVALSHA" "c54d7c8aeb17b974055d5eb1f1a08f0dafcaaf81" "1" "q:c5b99b2514fcc772b8b864271b1eb2bb" "\x80\x02]q\x01c...[serialized and encoded resultset data]"
 ```
