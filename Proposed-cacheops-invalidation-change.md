@@ -42,9 +42,13 @@ A record has been changed and cacheops needs to delete all the cached resultsets
 ```
 "EVALSHA" "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\": \"From reviewing the latest gadgets to sharing breaking news, here's everything you need to know about the latest technology.\", \"status\": 3, \"title\": \"Latest Tech News and Best Gadgets\", \"created_at\": \"2016-05-16 22:31:31.278016+00:00\", \"site_id\": \"81bbdae2-81fb-4d95-b643-a0679795a2a4\", \"updated_at\": \"2016-05-26 19:06:09.767154+00:00\", \"slug\": \"tech-news\", \"parent_id\": null, \"display_type_id\": \"ee745167-ebdb-42ce-b404-f001c13b1cc0\", \"publish_from\": null, \"publish_to\": null, \"sponsor_id\": null, \"ad_category_id\": null, \"id\": \"f5418929-46d5-4bf9-8224-ad425e64a115\", \"metadata\": \"'{\\\"seo_meta_description\\\": \\\"From reviewing the latest gadgets to sharing breaking news, here''s everything you need to know about the latest technology.\\\", \\\"seo_meta_title\\\": \\\"Tech News - Latest Technology News, Product Reviews, Must-Have Gadgets, and More \\\", \\\"seo_meta_keywords\\\": \\\"tech news, latest tech news, technology news, gadgets, tech reviews, product reviews\\\", \\\"sub_heading\\\": \\\"\\\", \\\"nofollow\\\": \\\"0\\\", \\\"exclude_from_homepage\\\": \\\"0\\\", \\\"collection_ramsname\\\": \\\"Tech News\\\", \\\"last_updated\\\": \\\"2016-05-06 19:38:54\\\", \\\"hide_external\\\": \\\"0\\\", \\\"collection_visibility\\\": \\\"1\\\"}'\"}"
 ```
-which will look up the various ways that cached queries have filtered collections:
+which will look up the various combinations of fields on which cached queries have filtered collections:
 ```
 "smembers" "schemes:collections"
++==============+
+| id           |
+| site_id,slug |
++==============+
 ```
 and get all the keys for the cached resultsets that the record might have been in:
 ```
@@ -53,7 +57,7 @@ and get all the keys for the cached resultsets that the record might have been i
 and then delete that metadata and those resultsets:
 ```
 "del" "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
-"del" "as:04b0159c26d75d9d88cedb661fdcacb4" "as:75b6433d739e756c7e61ca14607ccb82" "q:0ada9d021078d8b656bc5b89ee559272" "q:3b3c323d83a9ede42436284104d4d0c2"
+"del" "as:04b0159c26d75d9d88cedb661fdcacb4" "as:75b6433d739e756c7e61ca14607ccb82" "q:0ada9d021078d8b656bc5b89ee559272" "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
 And then it'll do it all again, with the new record, to invalidate the cached resultsets it should now be in!
 ```
@@ -70,9 +74,11 @@ Interactive Rover clients that save a record, load the next page, and expect the
 
 ## What can we do?
 
-The `conj` caches store the keys of all the resultsets that should be invalidated when the query would match a saved record. Another way to put that is: the `conj` set for a query contains the keys of all the resultsets that are currently valid for that query and others like it. So we can check the validity of a query's cache key in two ways: try to get the key, or see if it's in the query's `conj` set.
+We can change the way we _get_ cached resultsets, to make _invalidating_ them much faster.
 
-On a cache get, we could check the `conj` set first. If the key's not in there, we can skip getting the key. So, _we could invalidate the keys by deleting the `conj` set instead of the keys themselves!_
+Each `conj` cache stores the keys of all the resultsets that should be invalidated when a record is saved that its query would match. Another way to put that is: the `conj` set for a query contains the keys of all the resultsets that are currently valid for that query and others like it. So we can check the validity of a query's cache key in two ways: try to get the key, or see if it's in the query's `conj` set.
+
+On a cache get, we could check the `conj` set first. If the key's not in there, we can skip getting it. So, _we could invalidate the keys by deleting the `conj` set instead of the keys themselves!_
 
 ### Problems and solutions
 
