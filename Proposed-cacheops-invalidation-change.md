@@ -4,7 +4,7 @@ With some pretty simple changes to cacheops, we can make invalidation almost ins
 
 ## Background
 
-As described [here](https://github.com/HearstCorp/django-cacheops/wiki/Cacheops-EVALSHA-storms-–%C2%A0causes-and-fixes), cacheops works by storing serialized Django ORM resultsets keyed by a hash of all their query parameters. Then to enable invalidation of all the resultsets that *might* have contained a new or changed record, cacheops stores *that* key in another cached set, keyed by a normalized and simplified list of just some of the parameters and their values.
+As described [here](https://github.com/HearstCorp/django-cacheops/wiki/Cacheops-EVALSHA-storms-–%C2%A0causes-and-fixes), cacheops works by storing each serialized Django ORM resultset keyed by a hash of all its query parameters. Then to enable invalidation of all the resultsets that *might* have contained a new or changed record, cacheops stores *that* key in another cached set, keyed by a normalized and simplified list of just some of the parameters and their values.
 
 When a record is saved, cacheops gathers up all the resultset keys in all the sets that were saved for any set of values it matches. Let's work an example and see what commands cacheops sends to Redis!
 
