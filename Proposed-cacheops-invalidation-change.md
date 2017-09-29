@@ -76,22 +76,22 @@ On a cache get, we could check the `conj` set first. If the key's not in there, 
 
 ### Problems and solutions
 
-#### Set lookups are slow! _Use hashes instead._
+#### Set lookups are slow! – _Use hashes instead._
 
 To see if a value is in a set, Redis has to examine each value in the set, which could be pretty slow given the size of the sets we're storing. But Redis offers an in-memory hash for which it claims O(1) lookups, so we can use that for `conj` caches instead.
 
-#### Deletion of a large set is slow! _Don't delete it! Just rename it._
+#### Deletion of a large set is slow! – _Don't delete it! Just rename it._
 
 Renaming a cache key [is also O(1)](https://redis.io/commands/rename) in Redis.
 
-#### Renamed `conj` records will fill the cache. _Queue an asynchronous job to delete them._
+#### Renamed `conj` records will fill the cache. – _Queue an asynchronous job to delete them._
 
 Once we've renamed a `conj` key to invalidate its cached resultsets, we can pass it to an RQ worker to be deleted without holding up Rover.
 
-#### That delete will still be slow and block Redis. _Delete it even more slowly!_
+#### That delete will still be slow and block Redis. – _Delete it even more slowly!_
 
 Since the RQ worker isn't blocking Rover, it can take its time deleting the `conj` key and its cached resultsets. By deleting the hash entries and cache keys in small batches, we can avoid blocking Redis.
 
-#### Now we're doing two lookups instead of one on each query! _Only for clients that need them._
+#### Now we're doing two lookups instead of one on each query! – _Only for clients that need them._
 
 The cost of immediate invalidation is an extra Redis hash lookup – but only clients that need to immediately read back their writes need to do that. Clients that only update Rover data, or only read Rover data, can just read the cache normally and rely on normal expiration and the asynchronous invalidation process to prevent reading stale data.
