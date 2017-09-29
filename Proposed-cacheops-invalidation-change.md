@@ -45,14 +45,20 @@ A record has been changed and cacheops needs to delete all the cached resultsets
 which will look up the various combinations of fields on which cached queries have filtered collections:
 ```
 "smembers" "schemes:collections"
-+==============+
-| id           |
-| site_id,slug |
-+==============+
++================+
+| "id"           |
+| "site_id,slug" |
++================+
 ```
-and get all the keys for the cached resultsets that the record might have been in:
+and combine those with the values from the saved record to get all the keys for the cached resultsets that the record might have been in:
 ```
 "sunion" "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
++=======================================+
+| "as:04b0159c26d75d9d88cedb661fdcacb4" |
+| "as:75b6433d739e756c7e61ca14607ccb82" |
+| "q:0ada9d021078d8b656bc5b89ee559272"  |
+| "q:c5b99b2514fcc772b8b864271b1eb2bb"  |
++=======================================+
 ```
 and then delete that metadata and those resultsets:
 ```
