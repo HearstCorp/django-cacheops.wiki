@@ -16,7 +16,7 @@ An ordinary Rover request for a list of collections might look like `/v2/collect
 ```
 "GET" "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
-It's not there, so cacheops will let the ORM get it from the DB, then cache it by calling a procedure it has stored in Redis. The procedure is named `cache_thing` in the cacheops code but it's called by the SHA Redis stored it under:
+It's not there, so cacheops will let the ORM get it from the DB, then cache it by calling a procedure it has stored in Redis. The procedure is named [`cache_thing` in the cacheops code](https://github.com/Suor/django-cacheops/blob/master/cacheops/lua/cache_thing.lua) but it's called by the SHA Redis stored it under:
 ```
 "EVALSHA" "c54d7c8aeb17b974055d5eb1f1a08f0dafcaaf81" "1" "q:c5b99b2514fcc772b8b864271b1eb2bb" "\x80\x02]q\x01c...[serialized and encoded resultset data]"
 ```
@@ -38,7 +38,7 @@ PATCH /v2/collections/f5418929-46d5-4bf9-8224-ad425e64a115
 
 {"title": "I updated this collection"}
 ```
-A record has been changed and cacheops needs to delete all the cached resultsets that it might have been in – and all those it should be in now. So it's going to call the stored `invalidate` procedure, first with the old record:
+A record has been changed and cacheops needs to delete all the cached resultsets that it might have been in – and all those it should be in now. So it's going to call [the stored `invalidate` procedure](https://github.com/Suor/django-cacheops/blob/master/cacheops/lua/invalidate.lua), first with the old record:
 ```
 "EVALSHA" "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\": \"From reviewing the latest gadgets to sharing breaking news, here's everything you need to know about the latest technology.\", \"status\": 3, \"title\": \"Latest Tech News and Best Gadgets\", \"created_at\": \"2016-05-16 22:31:31.278016+00:00\", \"site_id\": \"81bbdae2-81fb-4d95-b643-a0679795a2a4\", \"updated_at\": \"2016-05-26 19:06:09.767154+00:00\", \"slug\": \"tech-news\", \"parent_id\": null, \"display_type_id\": \"ee745167-ebdb-42ce-b404-f001c13b1cc0\", \"publish_from\": null, \"publish_to\": null, \"sponsor_id\": null, \"ad_category_id\": null, \"id\": \"f5418929-46d5-4bf9-8224-ad425e64a115\", \"metadata\": \"'{\\\"seo_meta_description\\\": \\\"From reviewing the latest gadgets to sharing breaking news, here''s everything you need to know about the latest technology.\\\", \\\"seo_meta_title\\\": \\\"Tech News - Latest Technology News, Product Reviews, Must-Have Gadgets, and More \\\", \\\"seo_meta_keywords\\\": \\\"tech news, latest tech news, technology news, gadgets, tech reviews, product reviews\\\", \\\"sub_heading\\\": \\\"\\\", \\\"nofollow\\\": \\\"0\\\", \\\"exclude_from_homepage\\\": \\\"0\\\", \\\"collection_ramsname\\\": \\\"Tech News\\\", \\\"last_updated\\\": \\\"2016-05-06 19:38:54\\\", \\\"hide_external\\\": \\\"0\\\", \\\"collection_visibility\\\": \\\"1\\\"}'\"}"
 ```
