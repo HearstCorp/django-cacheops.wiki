@@ -72,7 +72,7 @@ Interactive Rover clients that save a record, load the next page, and expect the
 
 The `conj` caches store the keys of all the resultsets that should be invalidated when the query would match a saved record. Another way to put that is: the `conj` set for a query contains the keys of all the resultsets that are currently valid for that query and others like it. So we can check the validity of a query's cache key in two ways: try to get the key, or see if it's in the query's `conj` set.
 
-If, on a cache get, we checked the `conj` set first and the key's not there, we can skip getting the key. So, we could invalidate the keys by deleting the `conj` set instead of the keys themselves! Great!
+On a cache get, we could check the `conj` set first. If the key's not in there, we can skip getting the key. So, _we could invalidate the keys by deleting the `conj` set instead of the keys themselves!_
 
 ### Problems and solutions
 
