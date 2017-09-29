@@ -64,7 +64,7 @@ And then it'll do it all again, with the new record, to invalidate the cached re
 
 We are caching half a million resultsets each minute. There are, as I write this, 764586 keys in the `conj:collections:` set. The next time a collection is saved, cacheops is going to tell Redis to delete all of them, in batches of 1000, which can each take a couple of seconds – and then delete the set, which takes a few seconds too. Redis is single-threaded, and this is all being done in one `EVALSHA` call, so Rover is totally blocked while all this happens.
 
-### Do we need invalidation? Can't we just let the cached resultsets expire?
+#### Do we need invalidation? Can't we just let the cached resultsets expire?
 
 Interactive Rover clients that save a record, load the next page, and expect the changes they saved to be reflected in the data on that page, require forced invalidation so they don't get stale data. Right now this is just Edit UI, but I can't think of a way around the requirement.
 
