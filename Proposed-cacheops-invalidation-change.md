@@ -14,20 +14,20 @@ When a record is saved, cacheops gathers up and deletes all the resultset keys i
 
 An ordinary Rover request for a list of collections might look like `/v2/collections?slug=tech-news&site=81bbdae2-81fb-4d95-b643-a0679795a2a4&count=no`. Cacheops is hooked into the ORM and when that request is made it'll hash a string like `brands.models.Collection:slug=tech-news&site=81bbdae2-81fb-4d95-b643-a0679795a2a4` and look for that key in the cache:
 ```
-"GET" "q:c5b99b2514fcc772b8b864271b1eb2bb"
+GET "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
 If it were there, Redis would return it and we'd be done. But it's not, so cacheops will let the ORM get it from the DB, then cache it by calling a procedure it has stored in Redis. The procedure is named [`cache_thing` in the cacheops code](https://github.com/Suor/django-cacheops/blob/master/cacheops/lua/cache_thing.lua) but it's called by the SHA Redis stored it under:
 ```
-"EVALSHA" "c54d7c8aeb17b974055d5eb1f1a08f0dafcaaf81" "1" "q:c5b99b2514fcc772b8b864271b1eb2bb" "\x80\x02]q\x01c...[serialized and encoded resultset data]"
+EVALSHA "c54d7c8aeb17b974055d5eb1f1a08f0dafcaaf81" "1" "q:c5b99b2514fcc772b8b864271b1eb2bb" "\x80\x02]q\x01c...[serialized and encoded resultset data]"
 ```
 That stored procedure first caches the resultset
 ```
-"setex" "q:c5b99b2514fcc772b8b864271b1eb2bb" "300" "\x80\x02]q\x01c..."
+SETEX "q:c5b99b2514fcc772b8b864271b1eb2bb" "300" "\x80\x02]q\x01c..."
 ```
 then updates the invalidation metadata, so it can delete this cached query's results later when any record matching it is saved:
 ```
-"sadd" "schemes:collections" "site_id,slug"
-"sadd" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news" "q:c5b99b2514fcc772b8b864271b1eb2bb"
+SADD "schemes:collections" "site_id,slug"
+SADD "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news" "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
 
 #### Cache invalidation
@@ -40,34 +40,30 @@ PATCH /v2/collections/f5418929-46d5-4bf9-8224-ad425e64a115
 ```
 A record has been changed and cacheops needs to delete all the cached resultsets that it might have been in – and all those it should be in now. So it's going to call [the stored `invalidate` procedure](https://github.com/Suor/django-cacheops/blob/master/cacheops/lua/invalidate.lua), first with the old record:
 ```
-"EVALSHA" "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\": \"From reviewing the latest gadgets to sharing breaking news, here's everything you need to know about the latest technology.\", \"status\": 3, \"title\": \"Latest Tech News and Best Gadgets\", \"created_at\": \"2016-05-16 22:31:31.278016+00:00\", \"site_id\": \"81bbdae2-81fb-4d95-b643-a0679795a2a4\", \"updated_at\": \"2016-05-26 19:06:09.767154+00:00\", \"slug\": \"tech-news\", \"parent_id\": null, \"display_type_id\": \"ee745167-ebdb-42ce-b404-f001c13b1cc0\", \"publish_from\": null, \"publish_to\": null, \"sponsor_id\": null, \"ad_category_id\": null, \"id\": \"f5418929-46d5-4bf9-8224-ad425e64a115\", \"metadata\": \"'{\\\"seo_meta_description\\\": \\\"From reviewing the latest gadgets to sharing breaking news, here''s everything you need to know about the latest technology.\\\", \\\"seo_meta_title\\\": \\\"Tech News - Latest Technology News, Product Reviews, Must-Have Gadgets, and More \\\", \\\"seo_meta_keywords\\\": \\\"tech news, latest tech news, technology news, gadgets, tech reviews, product reviews\\\", \\\"sub_heading\\\": \\\"\\\", \\\"nofollow\\\": \\\"0\\\", \\\"exclude_from_homepage\\\": \\\"0\\\", \\\"collection_ramsname\\\": \\\"Tech News\\\", \\\"last_updated\\\": \\\"2016-05-06 19:38:54\\\", \\\"hide_external\\\": \\\"0\\\", \\\"collection_visibility\\\": \\\"1\\\"}'\"}"
+EVALSHA "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\": \"From reviewing the latest gadgets to sharing breaking news, here's everything you need to know about the latest technology.\", \"status\": 3, \"title\": \"Latest Tech News and Best Gadgets\", \"created_at\": \"2016-05-16 22:31:31.278016+00:00\", \"site_id\": \"81bbdae2-81fb-4d95-b643-a0679795a2a4\", \"updated_at\": \"2016-05-26 19:06:09.767154+00:00\", \"slug\": \"tech-news\", \"parent_id\": null, \"display_type_id\": \"ee745167-ebdb-42ce-b404-f001c13b1cc0\", \"publish_from\": null, \"publish_to\": null, \"sponsor_id\": null, \"ad_category_id\": null, \"id\": \"f5418929-46d5-4bf9-8224-ad425e64a115\", \"metadata\": \"'{\\\"seo_meta_description\\\": \\\"From reviewing the latest gadgets to sharing breaking news, here''s everything you need to know about the latest technology.\\\", \\\"seo_meta_title\\\": \\\"Tech News - Latest Technology News, Product Reviews, Must-Have Gadgets, and More \\\", \\\"seo_meta_keywords\\\": \\\"tech news, latest tech news, technology news, gadgets, tech reviews, product reviews\\\", \\\"sub_heading\\\": \\\"\\\", \\\"nofollow\\\": \\\"0\\\", \\\"exclude_from_homepage\\\": \\\"0\\\", \\\"collection_ramsname\\\": \\\"Tech News\\\", \\\"last_updated\\\": \\\"2016-05-06 19:38:54\\\", \\\"hide_external\\\": \\\"0\\\", \\\"collection_visibility\\\": \\\"1\\\"}'\"}"
 ```
 which will look up the various combinations of fields on which cached queries have filtered collections:
 ```
-"smembers" "schemes:collections"
-+================+
-| "id"           |
-| "site_id,slug" |
-+================+
+SMEMBERS "schemes:collections"
+1) "id"
+2) "site_id,slug"
 ```
 and combine those with the values from the saved record to get all the keys for the cached resultsets that the record might have been in:
 ```
-"sunion" "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
-+=======================================+
-| "as:04b0159c26d75d9d88cedb661fdcacb4" |
-| "as:75b6433d739e756c7e61ca14607ccb82" |
-| "q:0ada9d021078d8b656bc5b89ee559272"  |
-| "q:c5b99b2514fcc772b8b864271b1eb2bb"  |
-+=======================================+
+SUNION "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
+1) "as:04b0159c26d75d9d88cedb661fdcacb4"
+2) "as:75b6433d739e756c7e61ca14607ccb82"
+3) "q:0ada9d021078d8b656bc5b89ee559272"
+4) "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
 and then delete that metadata and those resultsets:
 ```
-"del" "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
-"del" "as:04b0159c26d75d9d88cedb661fdcacb4" "as:75b6433d739e756c7e61ca14607ccb82" "q:0ada9d021078d8b656bc5b89ee559272" "q:c5b99b2514fcc772b8b864271b1eb2bb"
+DEL "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
+DEL "as:04b0159c26d75d9d88cedb661fdcacb4" "as:75b6433d739e756c7e61ca14607ccb82" "q:0ada9d021078d8b656bc5b89ee559272" "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
 And then it'll do it all again, with the new record, to invalidate the cached resultsets it should now be in!
 ```
-"EVALSHA" "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\": \"From reviewing the latest gadgets to sharing breaking news, here's everything you need to know about the latest technology.\", \"status\": 3, \"title\": \"I updated this collection\", \"created_at\": \"2016-05-16 22:31:31.278016+00:00\", \"site_id\": \"81bbdae2-81fb-4d95-b643-a0679795a2a4\", \"updated_at\": \"2017-09-29 17:12:15.079759+00:00\", \"slug\": \"tech-news\", \"parent_id\": null, \"display_type_id\": \"70f12355-28c3-4b65-afc4-fb047c862e46\", \"publish_from\": null, \"publish_to\": null, \"sponsor_id\": null, \"ad_category_id\": null, \"id\": \"f5418929-46d5-4bf9-8224-ad425e64a115\", \"metadata\": \"'{\\\"seo_meta_description\\\": \\\"From reviewing the latest gadgets to sharing breaking news, here''s everything you need to know about the latest technology.\\\", \\\"seo_meta_title\\\": \\\"Tech News - Latest Technology News, Product Reviews, Must-Have Gadgets, and More \\\", \\\"seo_meta_keywords\\\": \\\"tech news, latest tech news, technology news, gadgets, tech reviews, product reviews\\\", \\\"sub_heading\\\": \\\"\\\", \\\"nofollow\\\": \\\"0\\\", \\\"collection_ramsname\\\": \\\"Tech News\\\", \\\"last_updated\\\": \\\"2016-05-06 19:38:54\\\", \\\"collection_visibility\\\": \\\"1\\\", \\\"hide_external\\\": \\\"0\\\", \\\"exclude_from_homepage\\\": \\\"0\\\"}'\"}"
+EVALSHA "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\": \"From reviewing the latest gadgets to sharing breaking news, here's everything you need to know about the latest technology.\", \"status\": 3, \"title\": \"I updated this collection\", \"created_at\": \"2016-05-16 22:31:31.278016+00:00\", \"site_id\": \"81bbdae2-81fb-4d95-b643-a0679795a2a4\", \"updated_at\": \"2017-09-29 17:12:15.079759+00:00\", \"slug\": \"tech-news\", \"parent_id\": null, \"display_type_id\": \"70f12355-28c3-4b65-afc4-fb047c862e46\", \"publish_from\": null, \"publish_to\": null, \"sponsor_id\": null, \"ad_category_id\": null, \"id\": \"f5418929-46d5-4bf9-8224-ad425e64a115\", \"metadata\": \"'{\\\"seo_meta_description\\\": \\\"From reviewing the latest gadgets to sharing breaking news, here''s everything you need to know about the latest technology.\\\", \\\"seo_meta_title\\\": \\\"Tech News - Latest Technology News, Product Reviews, Must-Have Gadgets, and More \\\", \\\"seo_meta_keywords\\\": \\\"tech news, latest tech news, technology news, gadgets, tech reviews, product reviews\\\", \\\"sub_heading\\\": \\\"\\\", \\\"nofollow\\\": \\\"0\\\", \\\"collection_ramsname\\\": \\\"Tech News\\\", \\\"last_updated\\\": \\\"2016-05-06 19:38:54\\\", \\\"collection_visibility\\\": \\\"1\\\", \\\"hide_external\\\": \\\"0\\\", \\\"exclude_from_homepage\\\": \\\"0\\\"}'\"}"
 ```
 
 ### OK, so what's the problem?
