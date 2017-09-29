@@ -16,15 +16,15 @@ An ordinary Rover request for a list of collections might look like `/v2/collect
 ```
 "GET" "q:c5b99b2514fcc772b8b864271b1eb2bb"
 ```
-It's not there, so cacheops will let the ORM get it from the DB, then cache it by calling a procedure it has stored in Redis. The procedure is named [`cache_thing` in the cacheops code](https://github.com/Suor/django-cacheops/blob/master/cacheops/lua/cache_thing.lua) but it's called by the SHA Redis stored it under:
+If it were there, Redis would return it and we'd be done. But it's not, so cacheops will let the ORM get it from the DB, then cache it by calling a procedure it has stored in Redis. The procedure is named [`cache_thing` in the cacheops code](https://github.com/Suor/django-cacheops/blob/master/cacheops/lua/cache_thing.lua) but it's called by the SHA Redis stored it under:
 ```
 "EVALSHA" "c54d7c8aeb17b974055d5eb1f1a08f0dafcaaf81" "1" "q:c5b99b2514fcc772b8b864271b1eb2bb" "\x80\x02]q\x01c...[serialized and encoded resultset data]"
 ```
-That procedure first caches the resultset
+That stored procedure first caches the resultset
 ```
 "setex" "q:c5b99b2514fcc772b8b864271b1eb2bb" "300" "\x80\x02]q\x01c..."
 ```
-then updates the invalidation metadata, so it can delete this cached queryset later when any record matching it is saved:
+then updates the invalidation metadata, so it can delete this cached query's results later when any record matching it is saved:
 ```
 "sadd" "schemes:collections" "site_id,slug"
 "sadd" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news" "q:c5b99b2514fcc772b8b864271b1eb2bb"
@@ -46,7 +46,7 @@ which will look up the various ways that cached queries have filtered collection
 ```
 "smembers" "schemes:collections"
 ```
-and get all the keys for the cached resultsets that the record used to be in:
+and get all the keys for the cached resultsets that the record might have been in:
 ```
 "sunion" "conj:collections:id=f5418929-46d5-4bf9-8224-ad425e64a115" "conj:collections:site_id=81bbdae2-81fb-4d95-b643-a0679795a2a4&slug=tech-news"
 ```
