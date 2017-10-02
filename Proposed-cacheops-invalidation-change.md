@@ -84,9 +84,11 @@ On a cache get, we could check the `conj` set first. If the key's not in there, 
 
 ### Problems and solutions
 
-#### Set lookups are slow! – _Use hashes instead._
+#### ~~Set lookups are slow! – _Use hashes instead._~~
 
-To see if a value is in a set, Redis has to examine each value in the set, which could be pretty slow given the size of the sets we're storing. But Redis offers a `hash` type in which it claims O(1) lookups, so we can use that for `conj` caches instead.
+~~To see if a value is in a set, Redis has to examine each value in the set, which could be pretty slow given the size of the sets we're storing. But Redis offers a `hash` type in which it claims O(1) lookups, so we can use that for `conj` caches instead.~~
+
+Turns out checking set membership is O(1) in Redis!
 
 #### Deletion of a large set is slow! – _Don't delete it! Just rename it._
 
@@ -98,7 +100,7 @@ Once we've renamed a `conj` key to invalidate its cached resultsets, we can pass
 
 #### That delete will still be slow and block Redis. – _Delete it even more slowly!_
 
-Since the RQ worker isn't blocking Rover, it can take its time deleting the `conj` key and its cached resultsets. By deleting the hash entries and cache keys in small batches, we can avoid blocking Redis.
+Since the RQ worker isn't blocking Rover, it can take its time deleting the `conj` key and its cached resultsets. By deleting the set entries and cache keys in small batches, we can avoid blocking Redis.
 
 #### Now we're doing two lookups instead of one on each query! – _Only for clients that need them._
 
