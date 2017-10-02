@@ -1,6 +1,6 @@
 ## tl;dr
 
-With some pretty simple changes to cacheops, we can make invalidation almost instantaneous for the clients who need that. If they check the cached invalidation data before getting a cached query resultset, then on saves we can just rename those keys to invalidate all the affected resultsets at once.
+Invalidating Rover's caches has become disastrously slow. With some pretty simple changes to cacheops, we can make invalidation almost instantaneous. If Rover checks the cached invalidation metadata before getting a cached query resultset, then on saves we can just rename those keys to invalidate all the affected resultsets at once.
 
 ## Background
 
