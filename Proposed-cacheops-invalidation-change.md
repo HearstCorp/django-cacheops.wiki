@@ -88,7 +88,7 @@ On a cache get, we could check the `conj` set first. If the key's not in there, 
 
 ~~To see if a value is in a set, Redis has to examine each value in the set, which could be pretty slow given the size of the sets we're storing. But Redis offers a `hash` type in which it claims O(1) lookups, so we can use that for `conj` caches instead.~~
 
-Turns out checking set membership is O(1) in Redis!
+Turns out [checking set membership is O(1)](https://redis.io/commands/sismember) in Redis!
 
 #### Deletion of a large set is slow! – _Don't delete it! Just rename it._
 
