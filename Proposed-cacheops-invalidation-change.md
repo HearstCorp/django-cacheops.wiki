@@ -78,7 +78,7 @@ Interactive Rover clients that save a record, load the next page, and expect the
 
 We can change the way we _get_ cached resultsets, to make _invalidating_ them much faster.
 
-Each `conj` cache stores the keys of all the resultsets that should be invalidated when a record is saved that its query would match. Another way to put that is: the `conj` sets for a query contains the keys of all the resultsets that are currently valid for that query (and others like it). So we can check the validity of a query's cache key in two ways: try to get the key, or see if it's in the query's `conj` sets.
+Each `conj` cache stores the keys of all the resultsets that should be invalidated when a record is saved that its query would match. Another way to put that is: the `conj` sets for a query contains the keys of all the resultsets that are currently valid for that query. So we can check the validity of a query's cache key in two ways: try to get the key, or see if it's in the query's `conj` sets.
 
 On a cache get, we could check the `conj` set first. If the key's not in there, we can skip getting it. So, _we could invalidate the keys by deleting the `conj` set instead of the keys themselves!_
 
