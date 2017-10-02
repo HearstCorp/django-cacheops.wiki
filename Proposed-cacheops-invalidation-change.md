@@ -86,7 +86,7 @@ On a cache get, we could check the `conj` set first. If the key's not in there, 
 
 #### Set lookups are slow! – _Use hashes instead._
 
-To see if a value is in a set, Redis has to examine each value in the set, which could be pretty slow given the size of the sets we're storing. But Redis offers an in-memory hash for which it claims O(1) lookups, so we can use that for `conj` caches instead.
+To see if a value is in a set, Redis has to examine each value in the set, which could be pretty slow given the size of the sets we're storing. But Redis offers a `hash` type in which it claims O(1) lookups, so we can use that for `conj` caches instead.
 
 #### Deletion of a large set is slow! – _Don't delete it! Just rename it._
 
@@ -103,3 +103,7 @@ Since the RQ worker isn't blocking Rover, it can take its time deleting the `con
 #### Now we're doing two lookups instead of one on each query! – _Only for clients that need them._
 
 The cost of immediate invalidation is an extra Redis hash lookup – but only clients that need to immediately read back their writes need to do that. Clients that only update Rover data, or only read Rover data, can just read the cache normally and rely on normal expiration and the asynchronous invalidation process to prevent reading stale data.
+
+#### That sounds like a big change to Rover. – _It's mostly already done._
+
+We added a `read_from_primary` flag to identify Rover clients that need to read from the primary PostgreSQL database rather than from the replicas – and those are the same clients (it's just Edit UI so far) that need immediate invalidation. We can just pass that flag into the cacheops library (which we've already forked).
