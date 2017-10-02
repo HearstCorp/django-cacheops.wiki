@@ -108,4 +108,4 @@ The cost of immediate invalidation is an extra Redis hash lookup – but only c
 
 #### That sounds like a big change to Rover. – _It's mostly already done._
 
-We added a `read_from_primary` flag to identify Rover clients that need to read from the primary PostgreSQL database rather than from the replicas – and those are the same clients (it's just Edit UI so far) that need immediate invalidation. We can just pass that flag into the cacheops library (which we've already forked).
+We added a `read_from_primary` flag to identify Rover clients that need to read from the primary PostgreSQL database rather than from the replicas – and those are the same clients that need immediate invalidation (it's just Edit UI so far). We can just pass that flag into the cacheops library (which we've already forked).
