@@ -68,7 +68,7 @@ EVALSHA "fb9d58a7cc37037cb301336d2b9939a07620979d" "0" "collections" "{\"body\":
 
 ### OK, so what's the problem?
 
-We are caching half a million resultsets each minute. There are, as I write this, 764586 keys in the `conj:collections:` set. The next time a collection is saved, cacheops is going to tell Redis to delete all of them, in batches of 1000, which can each take a couple of seconds – and then delete the set, which takes a few seconds too. Redis is single-threaded, and this is all being done in one `EVALSHA` call, so Rover is totally blocked while all this happens.
+We are caching half a million resultsets each minute. There are, as I write this, 764586 keys in the `conj:collections:` set. The next time a collection is saved, cacheops is going to tell Redis to delete all of them, in batches of 1000, which can add up to a couple of seconds – and then delete the set, which takes a few seconds too. Redis is single-threaded, and this is all being done in one `EVALSHA` call, so Rover is totally blocked while all this happens.
 
 #### Do we need invalidation? Can't we just let the cached resultsets expire?
 
